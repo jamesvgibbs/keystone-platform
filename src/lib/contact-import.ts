@@ -71,7 +71,9 @@ export function mapContactRow(headers: string[], row: string[], mapping: Record<
     const value = row[index]?.trim();
     if (!value || !field || field === "__skip__") return;
     if (field === "notes") notes.push(`${header.trim()}: ${value}`);
-    else fields[field] = [fields[field], value].filter(Boolean).join(" ");
+    else if (field === "tags") fields.tags = [fields.tags, value].filter(Boolean).join(",");
+    else if (!fields[field]) fields[field] = value;
+    else if (fields[field] !== value) notes.push(`${header.trim()}: ${value}`);
   });
   const contact: ImportedContact = { primaryName: [fields.primaryName, fields.lastName].filter(Boolean).join(" ") };
   const spouseName = [fields.spouseName, fields.spouseLastName].filter(Boolean).join(" ");

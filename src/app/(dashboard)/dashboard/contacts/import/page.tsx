@@ -108,6 +108,7 @@ export default function ImportContactsPage() {
 
   const mapRow = (row: string[]) => mapContactRow(csvHeaders, row, mapping, batchTags);
 
+  const [safeRetry, setSafeRetry] = useState(false);
   const previewStart = previewPage * PREVIEW_PAGE_SIZE;
   const previewRows = csvRows.slice(previewStart, previewStart + PREVIEW_PAGE_SIZE).map(mapRow);
 
@@ -122,6 +123,11 @@ export default function ImportContactsPage() {
     } finally {
       setCheckingBackend(false);
     }
+    const canRetry = csvRows.every(row => {
+      const c = mapRow(row);
+      return c.primaryEmail || c.primaryPhone?.replace(/\D/g, "") || (c.mailingAddress?.street && c.mailingAddress.zip);
+    });
+    setSafeRetry(canRetry);
     goToStep("importing");
     const total = csvRows.length;
     setProgress({ current: 0, total });
@@ -151,7 +157,7 @@ export default function ImportContactsPage() {
     }
 
     } catch {
-      allErrors.push(contactImportFailureMessage(totalCreated + totalMerged));
+      allErrors.push(canRetry ? contactImportFailureMessage(totalCreated + totalMerged) : "Some rows have no duplicate matching information. Check saved contacts and remove confirmed rows from your file before importing again.");
     }
 
     setSummary({
@@ -428,7 +434,7 @@ export default function ImportContactsPage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-3">
-            {summary.errors.length > 0 && <Button variant="outline" onClick={() => { setDuplicateAction("skip"); setImportError(""); goToStep("preview"); }}>Review & retry with Skip duplicates</Button>}
+            {safeRetry && summary.errors.length > 0 && <Button variant="outline" onClick={() => { setDuplicateAction("skip"); setImportError(""); goToStep("preview"); }}>Review & retry with Skip duplicates</Button>}
             <Button
               onClick={() => router.push("/dashboard/contacts")}
               className="rounded-md bg-primary px-6 py-3 text-on-primary shadow-sm"

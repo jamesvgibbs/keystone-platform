@@ -21,3 +21,11 @@ describe("contact spreadsheet mapping", () => {
     expect(mapContactRow(["Name"], ["Jane"], { Name: "primaryName" }).tags).toBeUndefined();
   });
 });
+
+it("keeps alternate emails and phones in labeled notes", () => {
+  const headers = ["Name", "Email", "Email Address", "Phone", "Mobile"];
+  const contact = mapContactRow(headers, ["Sam", "sam@example.test", "other@example.test", "5550001", "5550002"], autoMapHeaders(headers));
+  expect(contact.primaryEmail).toBe("sam@example.test");
+  expect(contact.primaryPhone).toBe("5550001");
+  expect(contact.notes).toBe("Email Address: other@example.test\nMobile: 5550002");
+});

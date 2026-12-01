@@ -2,6 +2,21 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthenticatedOrg, getWritableOrg } from "./auth";
 
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+
+async function validateLinks(ctx: MutationCtx, organizationId: Id<"organizations">, args: {
+  linkedContactId?: Id<"contacts">;
+  linkedTransactionId?: Id<"transactions">;
+  assignedTo?: Id<"users">;
+}) {
+  for (const id of [args.linkedContactId, args.linkedTransactionId, args.assignedTo]) {
+    if (!id) continue;
+    const linked = await ctx.db.get(id);
+    if (!linked || linked.organizationId !== organizationId) throw new Error("Linked record not found");
+  }
+}
+
 /**
  * Create a standalone task.
  */
@@ -20,21 +35,7 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const { org } = await getWritableOrg(ctx);
 
-    // Validate linked contact if provided
-    if (args.linkedContactId) {
-      const contact = await ctx.db.get(args.linkedContactId);
-      if (!contact || contact.organizationId !== org._id) {
-        throw new Error("Linked contact not found");
-      }
-    }
-
-    // Validate linked transaction if provided
-    if (args.linkedTransactionId) {
-      const txn = await ctx.db.get(args.linkedTransactionId);
-      if (!txn || txn.organizationId !== org._id) {
-        throw new Error("Linked transaction not found");
-      }
-    }
+    await validateLinks(ctx, org._id, args);
 
     return await ctx.db.insert("tasks", {
       organizationId: org._id,
@@ -92,6 +93,7 @@ export const update = mutation({
       throw new Error("Task not found");
     }
 
+    await validateLinks(ctx, org._id, args);
     const { id: _id, clearFields, ...updates } = args;
     const patch: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(updates)) {
@@ -199,11 +201,11 @@ export const list = query({
         let transactionAddress: string | undefined;
         if (t.linkedContactId) {
           const contact = await ctx.db.get(t.linkedContactId);
-          contactName = contact?.primaryName;
+          contactName = contact?.organizationId === org._id ? contact.primaryName : undefined;
         }
         if (t.linkedTransactionId) {
           const txn = await ctx.db.get(t.linkedTransactionId);
-          transactionAddress = txn?.propertyAddress;
+          transactionAddress = txn?.organizationId === org._id ? txn.propertyAddress : undefined;
         }
         return { ...t, contactName, transactionAddress };
       }),

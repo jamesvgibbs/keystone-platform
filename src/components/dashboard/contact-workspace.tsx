@@ -38,9 +38,12 @@ export function ContactWorkspace({
   const { user } = useUser();
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [source, setSource] = useState(params.get("source") ?? "all");
-  const [sort, setSort] = useState<Sort>("name");
-  const [descending, setDescending] = useState(false);
-  const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<Sort>(() => {
+    const value = params.get("sort");
+    return value === "createdAt" || value === "lastContactedAt" || (developmentFeaturesEnabled && value === "behavioralScore") ? value : "name";
+  });
+  const [descending, setDescending] = useState(params.get("order") === "desc");
+  const [page, setPage] = useState(() => Math.max(0, Number.parseInt(params.get("page") ?? "0", 10) || 0));
   const [creating, setCreating] = useState(params.get("new") === "true");
   const org = useAuthedQuery(api.organizations.getCurrent, {});
   const member = useAuthedQuery(api.users.getCurrent, {});
@@ -74,6 +77,9 @@ export function ContactWorkspace({
   const query = new URLSearchParams();
   if (search) query.set("search", search);
   if (source !== "all") query.set("source", source);
+  if (sort !== "name") query.set("sort", sort);
+  if (descending) query.set("order", "desc");
+  if (page) query.set("page", String(page));
   const queryString = query.size ? `?${query.toString()}` : "";
   const closeForm = () => {
     setCreating(false);

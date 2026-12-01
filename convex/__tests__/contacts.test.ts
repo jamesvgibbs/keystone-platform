@@ -219,3 +219,16 @@ it("advertises the optional-field-clearing contract for frontend release checks"
   const status = await t.query(api.release.status, {});
   expect(status.explicitFieldClearing).toBe(true);
 });
+
+it("refuses cross-organization task links and hides names on legacy links", async () => {
+  const t = createTestConvex();
+  await createTestOrg(t, { clerkOrgId: "task_owner" });
+  await createTestOrg(t, { clerkOrgId: "contact_owner" });
+  const owner = t.withIdentity(makeIdentity("task_owner"));
+  const other = t.withIdentity(makeIdentity("contact_owner"));
+  const linkedContactId = await other.mutation(api.contacts.create, { primaryName: "Private contact" });
+  const id = await owner.mutation(api.tasksCrud.create, { title: "Follow up" });
+  await expect(owner.mutation(api.tasksCrud.update, { id, linkedContactId })).rejects.toThrow("Linked record not found");
+  await t.run(ctx => ctx.db.patch(id, { linkedContactId }));
+  expect((await owner.query(api.tasksCrud.list, {}))[0].contactName).toBeUndefined();
+});

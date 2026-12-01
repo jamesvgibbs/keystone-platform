@@ -478,6 +478,7 @@ export function ContactDetails({ contactId }: { contactId: Id<"contacts"> }) {
               >
                 <input
                   type="checkbox"
+                  checked={task.status === "completed"}
                   className="mt-1"
                   aria-label={`Complete ${task.title}`}
                   disabled={!canEdit || saving}
