@@ -1,4 +1,4 @@
-import { query, mutation } from "./_generated/server";
+import { internalMutation, query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthenticatedOrg, getWritableOrg } from "./auth";
 
@@ -48,7 +48,7 @@ export const create = mutation({
       spouseName: args.spouseName,
       primaryPhone: args.primaryPhone,
       spousePhone: args.spousePhone,
-      primaryEmail: args.primaryEmail,
+      primaryEmail: args.primaryEmail?.trim().toLowerCase(),
       spouseEmail: args.spouseEmail,
       mailingAddress: args.mailingAddress,
       secondaryAddress: args.secondaryAddress,
@@ -105,6 +105,7 @@ export const update = mutation({
     }
 
     const { id: _id, clearFields, ...updates } = args;
+    if (updates.primaryEmail) updates.primaryEmail = updates.primaryEmail.trim().toLowerCase();
     const patch: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(updates)) {
       if (value !== undefined) patch[key] = value;
@@ -274,5 +275,22 @@ export const getImportInsights = query({
         ? { name: topScored.primaryName, score: topScored.behavioralScore ?? 0 }
         : null,
     };
+  },
+});
+
+/** Operator backfill. Pass the returned cursor until isDone is true. */
+export const normalizeLegacyEmails = internalMutation({
+  args: { cursor: v.union(v.null(), v.string()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("contacts").paginate({ cursor, numItems: 100 });
+    let updated = 0;
+    for (const contact of page.page) {
+      const email = contact.primaryEmail?.trim().toLowerCase();
+      if (email !== contact.primaryEmail) {
+        await ctx.db.patch(contact._id, { primaryEmail: email || undefined });
+        updated++;
+      }
+    }
+    return { cursor: page.continueCursor, isDone: page.isDone, updated };
   },
 });

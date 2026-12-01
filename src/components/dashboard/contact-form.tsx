@@ -117,6 +117,7 @@ export function ContactForm({ contact, onSave, onCancel }: ContactFormProps) {
   const createContact = useMutation(api.contacts.create);
   const updateContact = useMutation(api.contacts.update);
 
+  const [initialContact] = useState(contact);
   const [primaryName, setPrimaryName] = useState(contact?.primaryName ?? "");
   const [spouseName, setSpouseName] = useState(contact?.spouseName ?? "");
   const [primaryPhone, setPrimaryPhone] = useState(contact?.primaryPhone ?? "");
@@ -205,7 +206,7 @@ export function ContactForm({ contact, onSave, onCancel }: ContactFormProps) {
           "notes",
         ] as const;
         const clearFields = optionalFields.filter(
-          (field) => data[field] === undefined && contact[field] !== undefined,
+          (field) => data[field] === undefined && initialContact?.[field] !== undefined,
         );
         await updateContact({
           id: contact._id,

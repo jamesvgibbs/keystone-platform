@@ -198,6 +198,8 @@ export const verifyPhone = action({
 
     if (!apiKey && process.env.ENABLE_DEMO_TOOLS !== "true") {
       status = "unknown";
+      lineType = "unknown";
+      carrier = "Unknown";
       rawResponse = { configured: false };
     }
     // Store the result
@@ -371,6 +373,8 @@ export const internalVerifyPhone = internalAction({
 
     if (!apiKey && process.env.ENABLE_DEMO_TOOLS !== "true") {
       status = "unknown";
+      lineType = "unknown";
+      carrier = "Unknown";
       rawResponse = { configured: false };
     }
     await ctx.runMutation(internal.verification.storeResult, {

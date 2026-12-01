@@ -1,5 +1,5 @@
 import { internal } from "./_generated/api";
-import { validatePublicContact, verifyPublicChallenge, limitPublicSubmission } from "./lib/publicForms";
+import { findPublicContactByEmail, validatePublicContact, verifyPublicChallenge, limitPublicSubmission } from "./lib/publicForms";
 import { query, action, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -81,27 +81,7 @@ export const storeRegistration = internalMutation({
       const qr = await ctx.db.get(args.qrCodeId);
       if (!qr || qr.organizationId !== org._id || qr.type !== "openHouse") throw new Error("Invalid open house link");
     }
-    // Deduplicate: check by email first, then phone
-    let contact = await ctx.db
-      .query("contacts")
-      .withIndex("by_organizationId_email", (q) =>
-        q.eq("organizationId", args.organizationId).eq("primaryEmail", email)
-      )
-      .first();
-
-    if (!contact) {
-      // Check by phone
-      const allContacts = await ctx.db
-        .query("contacts")
-        .withIndex("by_organizationId", (q) =>
-          q.eq("organizationId", args.organizationId)
-        )
-        .collect();
-      contact =
-        allContacts.find(
-          (c) => !c.deletedAt && c.primaryPhone === phone
-        ) ?? null;
-    }
+    let contact = await findPublicContactByEmail(ctx, args.organizationId, email);
 
     const openHouseTag = "Open House";
     const _source = args.propertyAddress
@@ -226,6 +206,6 @@ export const getRegistrationContext = query({
     const org = await ctx.db.get(qr.organizationId);
     if (!org || org.status === "canceled") return null;
     const listing = qr.associatedListingId ? await ctx.db.get(qr.associatedListingId) : null;
-    return { organizationId: org._id, qrCodeId: qr._id, propertyAddress: listing?.address };
+    return { organizationId: org._id, qrCodeId: qr._id, propertyAddress: listing?.organizationId === org._id ? listing.address : undefined };
   },
 });

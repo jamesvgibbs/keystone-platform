@@ -42,11 +42,23 @@ export const createCheckoutSession = action({
       process.env.NEXT_PUBLIC_APP_URL ?? process.env.SITE_URL;
 
     if (!baseUrl) throw new Error("The billing return URL is not configured");
+    if (org.stripeSubscriptionId?.startsWith("sub_") && org.status !== "canceled") {
+      if (!org.stripeCustomerId?.startsWith("cus_")) throw new Error("Billing customer is missing");
+      const portal = await stripe.billingPortal.sessions.create({
+        customer: org.stripeCustomerId,
+        return_url: `${baseUrl}/dashboard/settings/billing`,
+      });
+      return { url: portal.url };
+    }
     const selection = checkoutSelection(args);
 
     const isEligibleForTrial = !org.stripeCustomerId && org.status === "trialing";
 
+    const expires: number = await ctx.runMutation(internal.stripe.reserveCheckout, {
+      organizationId: org._id, selection: JSON.stringify(selection.lineItems),
+    });
     const session = await stripe.checkout.sessions.create({
+      expires_at: expires / 1000,
       mode: "subscription",
       line_items: selection.lineItems,
       success_url: `${baseUrl}/dashboard/settings/billing?success=true`,
@@ -66,7 +78,7 @@ export const createCheckoutSession = action({
       },
       customer: org.stripeCustomerId?.startsWith("cus_") ? org.stripeCustomerId : undefined,
       customer_email: !org.stripeCustomerId?.startsWith("cus_") ? identity.email ?? undefined : undefined,
-    });
+    }, { idempotencyKey: `checkout:${org._id}:${expires}` });
 
     return { url: session.url };
   },

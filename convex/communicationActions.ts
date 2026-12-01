@@ -35,6 +35,11 @@ export const sendEmail = action({
     if (!contact) throw new Error("Contact not found");
     if (contact.unsubscribed) throw new Error("Contact has unsubscribed");
 
+    const addresses = [contact.primaryEmail, contact.spouseEmail].map(email => email?.trim().toLowerCase()).filter(Boolean);
+    if ([args.to, args.cc].some(email => email !== undefined && !addresses.includes(email.trim().toLowerCase()))) {
+      throw new Error("Choose an email address on this contact");
+    }
+
     // Build from address
     let from = `${org.name} <${org.subdomain}@mail.realplatform.com>`;
     if (verifiedEmail(org) && org.customDomain) {

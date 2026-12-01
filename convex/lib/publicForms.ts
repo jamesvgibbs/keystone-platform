@@ -1,3 +1,5 @@
+import type { Id } from "../_generated/dataModel";
+
 import { RateLimiter, MINUTE } from "@convex-dev/rate-limiter";
 import { components } from "../_generated/api";
 import type { MutationCtx } from "../_generated/server";
@@ -19,7 +21,8 @@ export async function verifyPublicChallenge(token: string | undefined, action: s
   if (!response.ok || !result.success || result.action !== action) throw new Error("Verification failed. Please try again.");
 }
 
-const submissionLimits = new RateLimiter(components.rateLimiter, {
+export const submissionLimits = new RateLimiter(components.rateLimiter, {
+  qrScan: { kind: "fixed window", rate: 30, period: MINUTE },
   publicOrganization: { kind: "fixed window", rate: 100, period: 10 * MINUTE },
   publicEmail: { kind: "fixed window", rate: 3, period: 10 * MINUTE },
 });
@@ -29,4 +32,17 @@ export async function limitPublicSubmission(ctx: MutationCtx, organizationId: st
   if (!organization.ok) throw new Error("Too many submissions. Please try again later.");
   const address = await submissionLimits.limit(ctx, "publicEmail", { key: `${organizationId}:${email.trim().toLowerCase()}` });
   if (!address.ok) throw new Error("Too many submissions. Please try again later.");
+}
+
+/** Older contacts can have mixed-case addresses. Ignore soft-deleted records. */
+export async function findPublicContactByEmail(ctx: MutationCtx, organizationId: Id<"organizations">, email: string) {
+  const normalized = email.trim().toLowerCase();
+  const exact = await ctx.db.query("contacts").withIndex("by_organizationId_email", q =>
+    q.eq("organizationId", organizationId).eq("primaryEmail", normalized)
+  ).filter(q => q.eq(q.field("deletedAt"), undefined)).first();
+  if (exact) return exact;
+  for await (const contact of ctx.db.query("contacts").withIndex("by_organizationId", q => q.eq("organizationId", organizationId))) {
+    if (!contact.deletedAt && contact.primaryEmail?.trim().toLowerCase() === normalized) return contact;
+  }
+  return null;
 }

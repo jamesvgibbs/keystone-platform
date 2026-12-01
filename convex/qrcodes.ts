@@ -60,6 +60,10 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const { org } = await getWritableOrg(ctx);
 
+    for (const id of [args.associatedListingId, args.associatedContactId]) {
+      if (id && (await ctx.db.get(id))?.organizationId !== org._id) throw new Error("Associated record not found");
+    }
+
     // Generate unique short code
     const code = generateShortCode();
 
@@ -146,10 +150,13 @@ export const getByCode = internalMutation({
     // Increment scan count
     await ctx.db.patch(qr._id, { scanCount: qr.scanCount + 1 });
 
+    const linked = qr.associatedContactId && await ctx.db.get(qr.associatedContactId);
+    const contactId = linked && linked.organizationId === qr.organizationId ? linked._id : undefined;
+
     // Create alert for the agent
     await ctx.db.insert("alerts", {
       organizationId: qr.organizationId,
-      contactId: qr.associatedContactId,
+      contactId,
       type: "activity",
       message: `QR code scanned: ${qr.type} (${qr.code})`,
       isRead: false,
@@ -157,10 +164,10 @@ export const getByCode = internalMutation({
     });
 
     // Log activity if there's an associated contact
-    if (qr.associatedContactId) {
+    if (contactId) {
       await ctx.db.insert("contactActivity", {
         organizationId: qr.organizationId,
-        contactId: qr.associatedContactId,
+        contactId,
         activityType: "qr_scan",
         timestamp: Date.now(),
         metadata: { qrCode: qr.code, qrType: qr.type },

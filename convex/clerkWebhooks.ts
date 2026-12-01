@@ -1,6 +1,18 @@
-import { internalMutation } from "./_generated/server";
+import { type MutationCtx, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { logger } from "./lib/logger";
+
+// Retain the latest event even after deletion. For equal timestamps prefer less access.
+async function acceptMembershipEvent(ctx: MutationCtx, args: { clerkOrgId: string; clerkUserId: string; timestamp: number }, accessRank: number) {
+  const { clerkOrgId, clerkUserId, timestamp } = args;
+  const previous = await ctx.db.query("membershipEvents").withIndex("by_membership", q =>
+    q.eq("clerkOrgId", clerkOrgId).eq("clerkUserId", clerkUserId)
+  ).unique();
+  if (previous && (previous.timestamp > timestamp || (previous.timestamp === timestamp && previous.accessRank <= accessRank))) return false;
+  if (previous) await ctx.db.patch(previous._id, { timestamp, accessRank });
+  else await ctx.db.insert("membershipEvents", { clerkOrgId, clerkUserId, timestamp, accessRank });
+  return true;
+}
 
 /**
  * Handle organization.created webhook from Clerk.
@@ -97,6 +109,7 @@ export const handleUserCreated = internalMutation({
  */
 export const handleMembershipCreated = internalMutation({
   args: {
+    timestamp: v.number(),
     clerkOrgId: v.string(),
     clerkUserId: v.string(),
     role: v.string(), // Clerk role string (e.g., "org:admin", "org:member")
@@ -117,9 +130,11 @@ export const handleMembershipCreated = internalMutation({
       logger.error(
         `Organization ${args.clerkOrgId} not found for membership`
       );
-      return null;
+      throw new Error("Membership organization is not ready");
     }
 
+    const role = mapClerkRole(args.role, org.ownerId === args.clerkUserId);
+    if (!await acceptMembershipEvent(ctx, args, { assistant: 1, agent: 2, admin: 3, owner: 4 }[role])) return null;
     // Check if user already exists in this org
     const existing = await ctx.db
       .query("users")
@@ -130,15 +145,14 @@ export const handleMembershipCreated = internalMutation({
 
     const existingInOrg = existing.find((u) => u.organizationId === org._id);
     if (existingInOrg) {
-      await ctx.db.patch(existingInOrg._id, { role: mapClerkRole(args.role, org.ownerId === args.clerkUserId) });
+      await ctx.db.patch(existingInOrg._id, { role });
       logger.info(
         `User ${args.clerkUserId} already linked to org, skipping`
       );
       return existingInOrg._id;
     }
 
-    // Map Clerk role to our role system
-    const role = mapClerkRole(args.role, org.ownerId === args.clerkUserId);
+
 
     const userId = await ctx.db.insert("users", {
       clerkUserId: args.clerkUserId,
@@ -160,12 +174,13 @@ export const handleMembershipCreated = internalMutation({
  */
 export const handleMembershipDeleted = internalMutation({
   args: {
+    timestamp: v.number(),
     clerkOrgId: v.string(),
     clerkUserId: v.string(),
   },
   handler: async (ctx, args) => {
     const org = await ctx.db.query("organizations").withIndex("by_clerkOrgId", (q) => q.eq("clerkOrgId", args.clerkOrgId)).unique();
-    if (!org) return;
+    if (!await acceptMembershipEvent(ctx, args, 0) || !org) return;
     const users = await ctx.db.query("users").withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", args.clerkUserId)).collect();
     for (const user of users) if (user.organizationId === org._id) await ctx.db.delete(user._id);
 

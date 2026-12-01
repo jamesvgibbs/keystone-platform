@@ -1,5 +1,5 @@
 import { internal } from "./_generated/api";
-import { validatePublicContact, verifyPublicChallenge, limitPublicSubmission } from "./lib/publicForms";
+import { findPublicContactByEmail, validatePublicContact, verifyPublicChallenge, limitPublicSubmission } from "./lib/publicForms";
 import { query, action, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -81,12 +81,7 @@ export const storeContactForm = internalMutation({
     }
 
     // Check for existing contact with this email
-    const existing = await ctx.db
-      .query("contacts")
-      .withIndex("by_organizationId_email", (q) =>
-        q.eq("organizationId", args.organizationId).eq("primaryEmail", args.email.trim().toLowerCase())
-      )
-      .unique();
+    const existing = await findPublicContactByEmail(ctx, args.organizationId, args.email);
 
     if (existing) {
       await ctx.db.insert("communications", {

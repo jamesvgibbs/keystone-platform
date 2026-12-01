@@ -3,6 +3,23 @@ import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { logger } from "./lib/logger";
 
+// Reserve one initial Checkout session per workspace. Stripe retries share its key.
+export const reserveCheckout = internalMutation({
+  args: { organizationId: v.id("organizations"), selection: v.string() },
+  handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.organizationId);
+    if (!org || (org.stripeSubscriptionId?.startsWith("sub_") && org.status !== "canceled")) throw new Error("Manage your existing subscription in billing settings");
+    const active = org.checkoutReservation;
+    if (active && active.expires > Date.now()) {
+      if (active.selection !== args.selection) throw new Error("A checkout for another plan is open. Finish it or wait for it to expire.");
+      return active.expires;
+    }
+    const expires = Math.floor(Date.now() / 1000 + 3600) * 1000;
+    await ctx.db.patch(org._id, { checkoutReservation: { selection: args.selection, expires } });
+    return expires;
+  },
+});
+
 /**
  * Set the stripeSetupInProgress mutex flag.
  */
@@ -87,6 +104,7 @@ export const handleCheckoutCompleted = internalMutation({
       return;
     }
 
+    if (args.paymentConfirmed === false && org.stripeSubscriptionId === args.stripeSubscriptionId && org.status === "active") return;
     const validTiers = ["solo", "team", "brokerage"] as const;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tier = validTiers.includes(args.tier as any)

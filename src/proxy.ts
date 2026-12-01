@@ -7,7 +7,7 @@ import {
   isFeatureRouteAvailable,
 } from "@/lib/feature-readiness";
 
-const PLATFORM_DOMAIN = "realplatform.com";
+const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "realplatform.com";
 
 // Routes that require authentication
 const isDashboardRoute = createRouteMatcher(["/dashboard(.*)"]);
@@ -34,6 +34,7 @@ function getRouteType(
 
   // Local development and Vercel preview — treat as marketing/dashboard based on path
   if (
+    host === (process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).hostname : "") ||
     host === "localhost" ||
     host === "127.0.0.1" ||
     host.endsWith(".vercel.app")

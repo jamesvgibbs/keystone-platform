@@ -60,8 +60,8 @@ export const get = query({
           _id: s._id,
           preferredDateTime: s.preferredDateTime,
           status: s.status,
-          contactName: contact?.primaryName ?? "Unknown",
-          listingAddress: listing?.address ?? "Unknown property",
+          contactName: contact?.organizationId === org._id ? contact.primaryName : "Unknown",
+          listingAddress: listing?.organizationId === org._id ? listing.address : "Unknown property",
         };
       })
     );
@@ -128,7 +128,7 @@ export const get = query({
           _id: a._id,
           activityType: a.activityType,
           timestamp: a.timestamp,
-          contactName: contact?.primaryName ?? "Unknown",
+          contactName: contact?.organizationId === org._id ? contact.primaryName : "Unknown",
           contactId: a.contactId,
           metadata: a.metadata,
         };

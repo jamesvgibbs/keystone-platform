@@ -31,6 +31,11 @@ export const sendSMS = action({
     if (!org) throw new Error("Organization not found");
     const contact = await ctx.runQuery(api.contacts.get, { id: args.contactId });
     if (!contact) throw new Error("Contact not found");
+    const normalizePhone = (phone: string) => phone.replace(/[^0-9]/g, "").replace(/^1(?=[0-9]{10}$)/, "");
+    const recipient = normalizePhone(args.to);
+    if (!recipient || ![contact.primaryPhone, contact.spousePhone].some(phone => phone && normalizePhone(phone) === recipient)) {
+      throw new Error("Choose a phone number on this contact");
+    }
     if (contact.unsubscribed) throw new Error("Contact has unsubscribed");
 
     if (!org.twilioSubAccountSid) {

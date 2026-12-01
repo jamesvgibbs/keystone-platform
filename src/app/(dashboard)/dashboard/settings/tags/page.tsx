@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { useCanEdit } from "@/hooks/use-can-edit";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { useAuthedQuery } from "@/hooks/use-authed-query";
@@ -17,15 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 
 export default function TagManagerPage() {
-  const { user } = useUser();
-  const org = useAuthedQuery(api.organizations.getCurrent, {});
-  const member = useAuthedQuery(api.users.getCurrent, {});
-  const canEdit = !!(
-    org &&
-    user &&
-    (org.ownerId === user.id ||
-      ["owner", "admin", "agent"].includes(member?.role ?? ""))
-  );
+  const canEdit = useCanEdit();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const tags = useAuthedQuery(api.tags.list);
@@ -187,7 +179,7 @@ export default function TagManagerPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setDeletingTag(tag.name)}
+                    onClick={() => { setReassignTo("none"); setDeletingTag(tag.name); }}
                   >
                     Delete
                   </Button>

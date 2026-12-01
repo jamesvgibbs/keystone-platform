@@ -23,7 +23,7 @@ STORY: An agent finds a person, understands their household and history, then ed
 
 FIRST VIEWPORT: Horizontal brand/navigation header; workspace context and primary actions below; contacts index alongside household detail at desktop, focusable list-to-detail navigation on phones. Other pages inherit the shell, typography, control language and spacing without losing their workflow.
 
-FORM: Meridian, grounded candidate 1 selected by the user; code-led, using `.impeccable/mocks/decision/meridian.html` as the structural reference. seed:de18c8a8a5c103a7. Signature: persistent household context as activity changes. Motion: short state transitions with reduced-motion fallback.
+FORM: Meridian, grounded candidate 1 selected by the user; code-led, using the selected Meridian design recorded in DESIGN.md. seed:de18c8a8a5c103a7. Signature: persistent household context as activity changes. Motion: short state transitions with reduced-motion fallback.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

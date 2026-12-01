@@ -131,7 +131,7 @@ export const importBatch = mutation({
                   args.duplicateAction === "overwrite" ||
                   !dupe[field]
                 ) {
-                  patch[field] = newVal.trim();
+                  patch[field] = field === "primaryEmail" ? emailKey(newVal) : newVal.trim();
                 }
               }
             }
@@ -184,7 +184,7 @@ export const importBatch = mutation({
           spouseName: contact.spouseName?.trim() || undefined,
           primaryPhone: contact.primaryPhone?.trim() || undefined,
           spousePhone: contact.spousePhone?.trim() || undefined,
-          primaryEmail: contact.primaryEmail?.trim() || undefined,
+          primaryEmail: emailKey(contact.primaryEmail) || undefined,
           spouseEmail: contact.spouseEmail?.trim() || undefined,
           mailingAddress: contact.mailingAddress,
           secondaryAddress: contact.secondaryAddress,

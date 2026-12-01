@@ -64,3 +64,13 @@ it("prevents stale provider verification from validating a replaced domain", asy
   await owner.mutation(api.domains.setCustomDomain, { domain: "new.example.test" });
   await expect(t.mutation(internal.domains.applyProviderStatus, { organizationId: org, expectedDomain: "old.example.test", customDomainVerified: true })).rejects.toThrow("domain changed");
 });
+
+it("rejects stale membership updates after a deletion", async () => {
+  const t = createTestConvex();
+  await createTestOrg(t, { clerkOrgId: "ordered" });
+  const membership = { clerkOrgId: "ordered", clerkUserId: "member" };
+  await t.mutation(internal.clerkWebhooks.handleMembershipCreated, { ...membership, timestamp: 100, role: "org:admin" });
+  await t.mutation(internal.clerkWebhooks.handleMembershipDeleted, { ...membership, timestamp: 200 });
+  await t.mutation(internal.clerkWebhooks.handleMembershipCreated, { ...membership, timestamp: 101, role: "org:admin" });
+  expect(await t.run(ctx => ctx.db.query("users").withIndex("by_clerkUserId", q => q.eq("clerkUserId", "member")).first())).toBeNull();
+});

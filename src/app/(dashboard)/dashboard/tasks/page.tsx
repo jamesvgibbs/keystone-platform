@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { useCanEdit } from "@/hooks/use-can-edit";
 import { toast } from "sonner";
 import { developmentFeaturesEnabled } from "@/lib/feature-readiness";
 import { useState } from "react";
@@ -84,15 +84,7 @@ export default function TasksPage() {
     search: search || undefined,
   });
 
-  const { user } = useUser();
-  const org = useAuthedQuery(api.organizations.getCurrent, {});
-  const member = useAuthedQuery(api.users.getCurrent, {});
-  const canEdit = !!(
-    org &&
-    user &&
-    (org.ownerId === user.id ||
-      ["owner", "admin", "agent"].includes(member?.role ?? ""))
-  );
+  const canEdit = useCanEdit();
   const [pending, setPending] = useState(false);
   const saveChange = async (work: () => Promise<unknown>) => {
     setPending(true);
@@ -224,7 +216,7 @@ export default function TasksPage() {
               const target = e.target as HTMLElement;
               if (
                 target.closest(
-                  'button, [role="checkbox"], [data-slot="select"], [data-slot="select-trigger"]',
+                  'button, [role="checkbox"], [data-slot="select"], [data-slot="select-trigger"], [data-slot="select-content"], [data-slot="select-item"]',
                 )
               )
                 return;
@@ -594,7 +586,7 @@ function TaskForm({
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {(!isEdit || developmentFeaturesEnabled) && (
+        {(
           <div>
             <Label className="text-xs font-medium text-on-surface-variant mb-2 block">
               Link Contact

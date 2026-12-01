@@ -68,6 +68,7 @@ http.route({
         await ctx.runMutation(
           internal.clerkWebhooks.handleMembershipCreated,
           {
+            timestamp: event.timestamp,
             clerkOrgId: event.data.organization.id,
             clerkUserId: event.data.public_user_data.user_id,
             role: event.data.role,
@@ -82,6 +83,7 @@ http.route({
         await ctx.runMutation(
           internal.clerkWebhooks.handleMembershipDeleted,
           {
+            timestamp: event.timestamp,
             clerkOrgId: event.data.organization.id,
             clerkUserId: event.data.public_user_data.user_id,
           }
@@ -392,11 +394,8 @@ http.route({
       request.headers.get("x-forwarded-for") ??
       request.headers.get("x-real-ip") ??
       "unknown";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const allowed = await ctx.runMutation((internal as any).rateLimit.checkRateLimit, {
+    const allowed = await ctx.runMutation(internal.rateLimit.checkQrScan, {
       key: `qr:${ip}`,
-      maxRequests: 30,
-      windowMs: 60_000,
     });
     if (!allowed) {
       return new Response("Rate limit exceeded", { status: 429 });
@@ -421,6 +420,7 @@ http.route({
 });
 
 type WebhookEvent = {
+  timestamp: number;
   type: string;
   // Provider webhook payloads are validated by the signed provider envelope.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

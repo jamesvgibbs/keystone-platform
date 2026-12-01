@@ -49,7 +49,7 @@ export async function createCustomHostname(
     body: JSON.stringify({
       hostname,
       ssl: {
-        method: "txt",
+        method: "http",
         type: "dv",
         settings: {
           min_tls_version: "1.2",

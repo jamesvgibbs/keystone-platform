@@ -70,7 +70,7 @@ export function mapContactRow(headers: string[], row: string[], mapping: Record<
     const field = mapping[header];
     const value = row[index]?.trim();
     if (!value || !field || field === "__skip__") return;
-    if (field === "notes") notes.push(`${header.trim()}: ${value}`);
+    if (field === "notes") notes.push(/^(notes|comments)$/i.test(header.trim()) ? value : `${header.trim()}: ${value}`);
     else if (field === "tags") fields.tags = [fields.tags, value].filter(Boolean).join(",");
     else if (!fields[field]) fields[field] = value;
     else if (fields[field] !== value) notes.push(`${header.trim()}: ${value}`);

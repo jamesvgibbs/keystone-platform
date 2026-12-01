@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useCanEdit } from "@/hooks/use-can-edit";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
@@ -107,19 +107,11 @@ function revealTaskTitle(input: HTMLInputElement | null) {
 
 export function ContactDetails({ contactId }: { contactId: Id<"contacts"> }) {
   const router = useRouter();
-  const { user } = useUser();
   const contact = useAuthedQuery(api.contacts.get, { id: contactId }) as
     | Doc<"contacts">
     | null
     | undefined;
-  const org = useAuthedQuery(api.organizations.getCurrent, {});
-  const member = useAuthedQuery(api.users.getCurrent, {});
-  const canEdit = !!(
-    org &&
-    user &&
-    (org.ownerId === user.id ||
-      ["owner", "admin", "agent"].includes(member?.role ?? ""))
-  );
+  const canEdit = useCanEdit();
   const [tab, setTab] = useState("household");
   const [editing, setEditing] = useState(false);
   const [compose, setCompose] = useState<"email" | "sms" | null>(null);

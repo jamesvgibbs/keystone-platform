@@ -16,11 +16,12 @@ export default async function PortalLayout({
   const platform = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "realplatform.com";
   const subdomain = hostname.endsWith(`.${platform}`) ? hostname.slice(0, -(platform.length + 1)) : null;
   const previewSubdomain = process.env.NODE_ENV !== "production" ? process.env.PORTAL_PREVIEW_SUBDOMAIN : undefined;
-  const org = process.env.NEXT_PUBLIC_CONVEX_URL
-    ? subdomain || previewSubdomain
-      ? await fetchQuery(api.subdomains.getBySubdomain, { subdomain: subdomain ?? previewSubdomain ?? "" })
-      : await fetchQuery(api.subdomains.getByCustomDomain, { domain: hostname })
-    : null;
+  let org = null;
+  if (process.env.NEXT_PUBLIC_CONVEX_URL) {
+    const tenant = subdomain || previewSubdomain;
+    org = tenant ? await fetchQuery(api.subdomains.getBySubdomain, { subdomain: tenant })
+      : await fetchQuery(api.subdomains.getByCustomDomain, { domain: hostname });
+  }
   return (
     <ConvexClientProvider>
       <PortalTenantProvider organizationId={org?._id ?? null}>

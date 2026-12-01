@@ -1,7 +1,18 @@
+import type { Doc } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { verifiedWebsite, verifiedEmail } from "./lib/verifiedDomains";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthenticatedOrg, getWritableOrg } from "./auth";
+
+async function scheduleProviderCleanup(ctx: MutationCtx, org: Doc<"organizations">) {
+  if (org.customDomain && (org.managedHostnameId || org.managedEmailDomainId)) {
+    await ctx.scheduler.runAfter(0, internal.domainActions.cleanupProviders, {
+      domain: org.customDomain, hostnameId: org.managedHostnameId, emailDomainId: org.managedEmailDomainId,
+    });
+  }
+}
 
 /**
  * Get domain settings for the current org.
@@ -52,11 +63,14 @@ export const setCustomDomain = mutation({
     }
 
     if (org.customDomain === normalized) return;
+    await scheduleProviderCleanup(ctx, org);
     await ctx.db.patch(org._id, {
       customDomain: normalized,
       customDomainVerified: false,
       domainVerificationSource: undefined,
       emailVerificationSource: undefined,
+      managedHostnameId: undefined,
+      managedEmailDomainId: undefined,
       cloudflareHostnameId: undefined,
       resendDomainId: undefined,
       resendDomainVerified: false,
@@ -97,11 +111,14 @@ export const removeCustomDomain = mutation({
   handler: async (ctx) => {
     const { org } = await getWritableOrg(ctx, "admin");
 
+    await scheduleProviderCleanup(ctx, org);
     await ctx.db.patch(org._id, {
       customDomain: undefined,
       customDomainVerified: undefined,
       domainVerificationSource: undefined,
       emailVerificationSource: undefined,
+      managedHostnameId: undefined,
+      managedEmailDomainId: undefined,
       cloudflareHostnameId: undefined,
       resendDomainId: undefined,
       resendDomainVerified: undefined,
@@ -160,6 +177,8 @@ export const applyProviderStatus = internalMutation({
     const updates = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
     await ctx.db.patch(organizationId, {
       ...updates,
+      ...(args.cloudflareHostnameId ? { managedHostnameId: args.cloudflareHostnameId } : {}),
+      ...(args.resendDomainId ? { managedEmailDomainId: args.resendDomainId } : {}),
       ...(args.customDomainVerified !== undefined ? { domainVerificationSource: "cloudflare" as const } : {}),
       ...(args.resendDomainVerified !== undefined ? { emailVerificationSource: "resend" as const } : {}),
     });

@@ -53,6 +53,7 @@ export const recalculateScore = internalMutation({
       .withIndex("by_contactId_timestamp", (q) =>
         q.eq("contactId", args.contactId).gte("timestamp", since)
       )
+      .filter(q => q.eq(q.field("organizationId"), contact.organizationId))
       .collect();
 
     let score = 0;
@@ -79,7 +80,7 @@ export const evaluateThresholds = internalMutation({
   },
   handler: async (ctx, args) => {
     const contact = await ctx.db.get(args.contactId);
-    if (!contact) return;
+    if (contact?.organizationId !== args.organizationId) return;
 
     const now = Date.now();
     const thresholds = DEFAULT_THRESHOLDS;
@@ -91,6 +92,7 @@ export const evaluateThresholds = internalMutation({
       .withIndex("by_contactId_timestamp", (q) =>
         q.eq("contactId", args.contactId).gte("timestamp", now - windowMs)
       )
+      .filter(q => q.eq(q.field("organizationId"), contact.organizationId))
       .collect();
 
     // Check listing views threshold
@@ -188,7 +190,7 @@ export const processRecentActivity = internalMutation({
       for (const contactId of contactIds) {
         // Recalculate score
         const contact = await ctx.db.get(contactId);
-        if (!contact) continue;
+        if (contact?.organizationId !== org._id) continue;
 
         const since = Date.now() - THIRTY_DAYS_MS;
         const activities = await ctx.db
@@ -196,6 +198,7 @@ export const processRecentActivity = internalMutation({
           .withIndex("by_contactId_timestamp", (q) =>
             q.eq("contactId", contactId).gte("timestamp", since)
           )
+      .filter(q => q.eq(q.field("organizationId"), contact.organizationId))
           .collect();
 
         let score = 0;

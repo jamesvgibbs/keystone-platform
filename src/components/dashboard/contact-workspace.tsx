@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
+import { useCanEdit } from "@/hooks/use-can-edit";
 import { ArrowDownUp, Plus, Upload } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
@@ -35,7 +35,6 @@ export function ContactWorkspace({
 }) {
   const params = useSearchParams();
   const router = useRouter();
-  const { user } = useUser();
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [source, setSource] = useState(params.get("source") ?? "all");
   const [sort, setSort] = useState<Sort>(() => {
@@ -45,14 +44,7 @@ export function ContactWorkspace({
   const [descending, setDescending] = useState(params.get("order") === "desc");
   const [page, setPage] = useState(() => Math.max(0, Number.parseInt(params.get("page") ?? "0", 10) || 0));
   const [creating, setCreating] = useState(params.get("new") === "true");
-  const org = useAuthedQuery(api.organizations.getCurrent, {});
-  const member = useAuthedQuery(api.users.getCurrent, {});
-  const writable = !!(
-    org &&
-    user &&
-    (org.ownerId === user.id ||
-      ["owner", "admin", "agent"].includes(member?.role ?? ""))
-  );
+  const writable = useCanEdit();
   const contacts = useAuthedQuery(api.contacts.list, {
     search: search.trim() || undefined,
     source: source !== "all" ? source : undefined,

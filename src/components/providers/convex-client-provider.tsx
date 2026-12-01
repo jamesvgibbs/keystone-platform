@@ -3,13 +3,13 @@
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
+
+let sharedClient: ConvexReactClient | undefined;
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => {
-    const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-    return url ? new ConvexReactClient(url) : null;
-  });
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  const client = url ? (sharedClient ??= new ConvexReactClient(url)) : null;
 
   // Never mount Convex consumers without an authenticated provider.
   if (!client) {

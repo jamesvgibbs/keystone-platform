@@ -3,6 +3,7 @@
 import { use } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
+import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { api as _api } from "../../../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -58,8 +59,7 @@ export default function OrgDetailPage({
 }) {
   const { id } = use(params);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const org = useQuery(api.adminApi.orgDetail, { orgId: id as any });
+  const org = useQuery(api.adminApi.orgDetail, { orgId: id as Id<"organizations"> });
 
   if (org === undefined) {
     return (

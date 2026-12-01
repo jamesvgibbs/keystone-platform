@@ -45,7 +45,7 @@ Public OAuth token disclosure is fixed. Convex provides managed encryption at re
 
 Version is 0.2.0. Updated compatible application dependencies and tooling, including Next 16.4.2, React 19.3.1, Convex 1.47, Clerk 7.9, Sentry 11.8, Stripe 23, Svix 2.8, Twilio 6.2, and Vitest 5. TypeScript 6 and ESLint 9 remain explicit ecosystem compatibility holds rather than claims of latest-major coverage. One pnpm lockfile, Node 24, and pnpm 10.28.1 are used. Webpack builds avoid the encountered Turbopack Google-font resolver failure.
 
-Production dependency audit reports **no known vulnerabilities**. The full development dependency audit retains a high `braces` advisory through CLI tooling, with no available patched dependency resolution at review time: [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm). No advisory was suppressed.
+The October production audit reported no known vulnerabilities. On November 30 the updated lockfile (Next.js 16.4.6 and follow-redirects 1.16.3) passed the high-severity production audit with three low and eight moderate findings. The full development dependency audit retains a high `braces` advisory through CLI tooling, with no available patched dependency resolution at review time: [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm). No advisory was suppressed.
 
 ## Validation
 

@@ -3,6 +3,9 @@ import { v } from "convex/values";
 import { onboardingStepValidator } from "./lib/onboarding";
 
 export default defineSchema({
+  membershipEvents: defineTable({
+    clerkOrgId: v.string(), clerkUserId: v.string(), timestamp: v.number(), accessRank: v.number(),
+  }).index("by_membership", ["clerkOrgId", "clerkUserId"]),
   webhookReceipts: defineTable({ provider: v.string(), eventId: v.string(), createdAt: v.number() })
     .index("by_provider_and_eventId", ["provider", "eventId"]),
   // ─── Organizations (tenants) ───────────────────────────────────────
@@ -20,6 +23,9 @@ export default defineSchema({
     subdomain: v.string(),
     customDomain: v.optional(v.string()),
     customDomainVerified: v.optional(v.boolean()),
+    checkoutReservation: v.optional(v.object({ selection: v.string(), expires: v.number() })),
+    managedHostnameId: v.optional(v.string()),
+    managedEmailDomainId: v.optional(v.string()),
     domainVerificationSource: v.optional(v.literal("cloudflare")),
 
     // Stripe

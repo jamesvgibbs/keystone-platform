@@ -82,7 +82,7 @@ export default function ImportContactsPage() {
       } else if (/\.csv$/i.test(file.name)) {
         const [{ default: Papa }, csv] = await Promise.all([import("papaparse"), file.text()]);
         const result = Papa.parse<string[]>(csv, { skipEmptyLines: "greedy" });
-        if (result.errors.length) throw new Error("The CSV could not be read. Check its formatting.");
+        if (result.errors.some(error => error.code !== "UndetectableDelimiter")) throw new Error("The CSV could not be read. Check its formatting.");
         data = result.data;
       } else {
         throw new Error("Choose a CSV or Excel (.xlsx) file.");
@@ -446,6 +446,11 @@ export default function ImportContactsPage() {
               className="rounded-md px-6 py-3"
               onClick={() => {
                 goToStep("upload");
+                setBatchTags("");
+                setDuplicateAction("skip");
+                setSafeRetry(false);
+                setFileError("");
+                setImportError("");
                 setCsvHeaders([]);
                 setCsvRows([]);
                 setMapping({});
